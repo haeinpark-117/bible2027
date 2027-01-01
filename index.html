@@ -98,7 +98,12 @@ const day=P.map(p=>[+p[0].slice(0,2),+p[0].slice(2)]),wd=day.map(d=>new Date(Dat
 const era=[];E.forEach(e=>{for(let i=0;i<e[1];i++)era.push(e[0])});
 const M=[...Array(12)].map((_,m)=>P.map((_,i)=>i).filter(i=>day[i][0]===m+1));
 const box=(w,h,i,who,fresh)=>`<rect${fresh?' class="new"':''} width="${w}" height="${h}" fill="${C[who]}"/>`;
-let today,sel,mon,me,yo,fresh=-1,yr=false,rd=D.v==='r',shown=-1;const T={};
+let today,sel,mon,me,yo,fresh=-1,yr=false,rd=D.v==='r',shown=-1;
+// 한 번 받은 본문과 기록은 이 기기에 잠시 보관해 다음에 바로 엽니다(본문은 최근 12일치).
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put_=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const T={},Q={};(get('x1')||[]).forEach(a=>T[a[0]]=a[1]);
+const txt=i=>T[i]?Promise.resolve(T[i]):Q[i]||(Q[i]=api('text',{i}).then(o=>{T[i]=o.x;put_('x1',[...(get('x1')||[]).filter(a=>a[0]!==i),[i,o.x]].slice(-12));return o.x}).finally(()=>{delete Q[i]}));
+const ahead=i=>txt(i).then(()=>i<312&&txt(i+1)).then(()=>i<311&&txt(i+2)).catch(()=>{});
 const load=s=>{[me,yo]=s.map(q=>{const o=new Set;for(let i=0;i<313;i++)if(q[i]==='1')o.add(i);return o})};
 function draw(){
  document.body.className=rd?'r':yr?'':'m';$('R').hidden=!rd;$('M').hidden=yr||rd;$('t0').setAttribute('aria-pressed',rd);if(rd)read();else shown=-1;$('yy').hidden=!yr;$('bar').hidden=yr;$('t1').setAttribute('aria-pressed',!yr&&!rd);$('t2').setAttribute('aria-pressed',yr);
@@ -121,7 +126,7 @@ function draw(){
  $('ref').textContent=P[sel][1];$('sub').textContent=P[sel][2];
  $('links').innerHTML=D.Q[sel].map((x,n)=>`<button data-s="${n}">${x}</button>`).join('');
  $('go').textContent=on?'읽기 완료 취소하기':D.N[D.w]+', 다 읽었어요';$('go').style.background=on?'#fff':C[D.w]}
-function pick(i){sel=i;fresh=-1;draw();const g=document.querySelector(`#mg [data-i="${i}"]`);g&&g.focus({preventScroll:true})}
+let pt;function pick(i){clearTimeout(pt);pt=setTimeout(()=>txt(i).catch(()=>{}),300);sel=i;fresh=-1;draw();const g=document.querySelector(`#mg [data-i="${i}"]`);g&&g.focus({preventScroll:true})}
 for(const x of['mg']){$(x).onclick=e=>{const g=e.target.closest('[data-i]');g&&pick(+g.dataset.i)}}
 $('mg').onkeydown=e=>{const g=e.target.closest('[data-i]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+g.dataset.i)}};
 function go(m){mon=m;sel=today>=0&&day[today][0]-1===m?today:M[m][0];fresh=-1;yr=false;draw()}
@@ -139,11 +144,13 @@ $('links').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const n
 function read(){if(shown===sel)return;shown=sel;const i=sel,hd=P[i][1].includes(', ')?`<h2 class="rt">${P[i][2]}</h2>`:`<h2 class="rt">${P[i][1]}</h2><p style="margin:6px 0 0">${P[i][2]}</p>`;
  const put=x=>{if(shown!==i)return;const op=D.o<x.length?D.o:0;D.o=0;$('R').innerHTML=hd+'<div class="ls">'+x.map((b,n)=>`<details${n===op?' open':''}><summary>${b[0]}<span></span></summary>${b[1]}${n<x.length-1?`<button class="nx" data-n="${n+1}">접고 다음 읽기: ${x[n+1][0]}</button>`:''}</details>`).join('')+'</div><p style="font-size:12px;color:#555;margin-top:22px">성경전서 개역개정판 © 대한성서공회 1998. 상업적 목적이 아닌 통독 나눔용입니다.</p>';if(op)scrollTo(0,$('R').querySelectorAll('details')[op].getBoundingClientRect().top+scrollY)};
  if(T[i])return put(T[i]);$('R').innerHTML=hd+'<p style="margin-top:24px">본문을 불러오는 중입니다.</p>';
- api('text',{i}).then(o=>{T[i]=o.x;put(o.x)}).catch(()=>{if(shown===i){shown=-1;$('R').innerHTML=hd+'<p style="margin-top:24px">본문을 불러오지 못했습니다. 위의 본문을 다시 눌러 주세요.</p>'}})}
+ txt(i).then(put).catch(()=>{if(shown===i){shown=-1;$('R').innerHTML=hd+'<p style="margin-top:24px">본문을 불러오지 못했습니다. 위의 본문을 다시 눌러 주세요.</p>'}})}
 $('R').onclick=e=>{const b=e.target.closest('.nx');if(!b)return;const a=[...$('R').querySelectorAll('details')],n=+b.dataset.n;a[n-1].open=false;a[n].open=true;const s=a[n].querySelector('summary');scrollTo(0,a[n].getBoundingClientRect().top+scrollY-4);s.focus({preventScroll:true})};
 const ix=P.findIndex(p=>'2027'+p[0]===D.t),up=P.findIndex(p=>'2027'+p[0]>=D.t);today=ix;sel=D.d>=1&&D.d<=313?D.d-1:up<0?312:up;mon=day[sel][0]-1;
 const wait=x=>{$('wait').innerHTML=x};
 if(!D.k)wait('메일에 있는 링크로 들어와 주세요.');
-else api('load').then(o=>{D.w=o.w;D.N=o.n;document.documentElement.style.setProperty('--me',['#EC8BE8','#5B78F5'][D.w]);load(o.s);wait('');$('app').hidden=false;draw();setInterval(sync,60000);document.addEventListener('visibilitychange',sync)})
- .catch(e=>wait(e.message==='key'?'링크가 맞지 않습니다. 메일에 있는 링크로 다시 들어와 주세요.':'기록을 불러오지 못했습니다.<br><button onclick="location.reload()" style="min-height:48px;padding:0 18px;margin-top:12px;border:1.5px solid">다시 불러오기</button>'));
+else{let on=false;const open_=o=>{D.w=o.w;D.N=o.n;document.documentElement.style.setProperty('--me',['#EC8BE8','#5B78F5'][D.w]);load(o.s);wait('');$('app').hidden=false;draw();on=true},old=get('st');
+ahead(sel);if(old&&old.k===D.k)open_(old);
+api('load').then(o=>{put_('st',{k:D.k,w:o.w,n:o.n,s:o.s});if(!on)open_(o);else if(!busy){load(o.s);draw()}setInterval(sync,60000);document.addEventListener('visibilitychange',sync)})
+ .catch(e=>{if(on&&e.message!=='key'){msg('최신 기록을 불러오지 못했어요. 새로고침해 주세요.');return}$('app').hidden=true;wait(e.message==='key'?'링크가 맞지 않습니다. 메일에 있는 링크로 다시 들어와 주세요.':'기록을 불러오지 못했습니다.<br><button onclick="location.reload()" style="min-height:48px;padding:0 18px;margin-top:12px;border:1.5px solid">다시 불러오기</button>')})}
 </script></body></html>
