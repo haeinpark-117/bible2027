@@ -122,7 +122,7 @@ function draw(){
  const[mm,d]=day[sel],on=[me,yo][D.w].has(sel);$('date').innerHTML=`<b>${mm}월 ${d}일 ${'일월화수목금토'[wd[sel]]}요일</b> · ${sel+1}일차`;
  $('ref').textContent=P[sel][1];$('sub').textContent=P[sel][2];
  $('links').innerHTML=D.Q[sel].map((x,n)=>`<button data-s="${n}">${x}</button>`).join('');
- $('go').textContent=on?'칠했어요 (누르면 지우기)':D.N[D.w]+', 다 읽었어요';$('go').style.background=on?'#fff':C[D.w]}
+ $('go').innerHTML=on?'읽기 완료 ✓ <span style="font-weight:400;font-size:.8em;margin-left:8px;text-decoration:underline">취소</span>':D.N[D.w]+', 다 읽었어요';$('go').style.background=on?'#fff':C[D.w]}
 function pick(i){sel=i;fresh=-1;draw();const g=document.querySelector(`#mg [data-i="${i}"]`);g&&g.focus({preventScroll:true})}
 for(const x of['mg','W']){$(x).onclick=e=>{const g=e.target.closest('[data-i]');g&&pick(+g.dataset.i)}}
 $('mg').onkeydown=e=>{const g=e.target.closest('[data-i]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+g.dataset.i)}};
