@@ -82,10 +82,9 @@ body.r #ref,body.r #sub{display:none}body.r #links{display:flex}
 .nm{display:flex;align-items:center;gap:8px}.ch{width:50px;height:50px;display:block;overflow:visible;flex:none}.who .ln:first-child{align-items:center}.who .nm b{font-size:20px}.who .pb{margin-top:8px}
 @media(min-width:900px){.nm{gap:12px}.ch{width:66px;height:66px}.who .nm b{font-size:24px}#bar{margin-top:77px}}
 .nm b,.tabs button{white-space:nowrap}@media(max-width:374px){.nm{gap:5px}.ch{width:38px;height:38px}.who .nm b{font-size:17px}.who strong{font-size:18px}.tabs button{padding:0 8px}}
-/* 보기 전용 링크: 두 사람의 기록 칸을 모두 감춥니다 */
-body.g #who,body.g #go,body.g .pair>:nth-child(2){display:none}body.g .pair{grid-template-columns:1fr;max-width:430px}
+/* 보기 전용 링크: 완료 단추와 묵상을 감춥니다 */
+body.g #go{display:none}
 @media(max-width:899px){body.g.r #bar{display:none}body.g.r main{padding-bottom:48px}body.g.m #date,body.g.m #ref,body.g.m #sub{display:block}body.g.m #links{display:flex}}
-@media(min-width:900px){body.g .pair{max-width:560px}body.g .mh{justify-content:flex-start}}
 /* 홈 화면 앱으로 열면 아이폰이 위쪽을 흐리게 덮으므로 더 내립니다 */
 @media(max-width:899px){html.sa main{padding-top:52px}html.sa #R details[open] summary{top:30px}}
 #R details.sm[open]{padding-bottom:22px}.sm h3{font-size:19px;margin:16px 0 8px;line-height:1.45}.sm h4{font-size:16px;margin:18px 0 4px}.sm p{margin:0 0 6px;font-size:16px;line-height:1.75}.sm ul{margin:0;padding:0 0 0 18px;font-size:16px;line-height:1.65}.sm li{margin:0 0 6px}.sm p,.sm li,.sm h3{word-break:keep-all}.sm small{display:block;margin-top:14px;font-size:12px;color:#555;line-height:1.5}
@@ -133,7 +132,7 @@ const day=P.map(p=>[+p[0].slice(0,2),+p[0].slice(2)]),wd=day.map(d=>new Date(Dat
 const era=[];E.forEach(e=>{for(let i=0;i<e[1];i++)era.push(e[0])});
 const M=[...Array(12)].map((_,m)=>P.map((_,i)=>i).filter(i=>day[i][0]===m+1));
 const box=(w,h,i,who,fresh)=>`<rect${fresh?' class="new"':''} width="${w}" height="${h}" fill="${C[who]}"/>`;
-let today,now,sel,mon,me,yo,fresh=-1,yr=false,mv=false,rd=D.v==='r'||!!D.g,shown=-1;
+let today,now,sel,mon,me,yo,fresh=-1,yr=false,mv=false,rd=D.v==='r',shown=-1;
 // 한 번 받은 본문과 기록은 이 기기에 잠시 보관해 다음에 바로 엽니다(본문은 최근 12일치).
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},put_=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const T={},Q={};(get('x1')||[]).forEach(a=>T[a[0]]=a[1]);
@@ -232,7 +231,7 @@ $('R').onclick=e=>{const z=e.target.closest('[data-go]');if(z){shut();sel=+z.dat
 const ix=P.findIndex(p=>'2027'+p[0]===D.t),up=P.findIndex(p=>'2027'+p[0]>=D.t);today=ix;now=ix>=0?ix:P.reduce((a,p,i)=>'2027'+p[0]<D.t?i:a,0);sel=D.d>=1&&D.d<=313?D.d-1:up<0?312:up;mon=day[sel][0]-1;
 const wait=x=>{$('wait').innerHTML=x};
 if(!D.k)wait('메일에 있는 링크로 들어와 주세요.');
-else{let on=false;const open_=o=>{D.w=o.w;D.N=o.n;document.documentElement.style.setProperty('--me',['#EC8BE8','#5B78F5'][D.w]);load(o.s);if(D.g)$('t2').hidden=true;wait('');$('app').hidden=false;draw();hon(o.v);on=true},old=get('st');
+else{let on=false;const open_=o=>{D.w=o.w;D.N=o.n;document.documentElement.style.setProperty('--me',['#EC8BE8','#5B78F5'][D.w]);load(o.s);wait('');$('app').hidden=false;draw();hon(o.v);on=true},old=get('st');
 ahead(sel);if(old&&old.k===D.k)open_(old);
 api('load').then(o=>{if(!D.g)put_('st',{k:D.k,w:o.w,n:o.n,s:o.s,v:o.v});if(!on)open_(o);else{if(!busy){load(o.s);draw()}hon(o.v)}setInterval(sync,60000);document.addEventListener('visibilitychange',sync)})
  .catch(e=>{if(on&&e.message!=='key'){msg('최신 기록을 불러오지 못했어요. 새로고침해 주세요.');return}$('app').hidden=true;wait(e.message==='key'?'링크가 맞지 않습니다. 메일에 있는 링크로 다시 들어와 주세요.':'기록을 불러오지 못했습니다.<br><button onclick="location.reload()" style="min-height:48px;padding:0 18px;margin-top:12px;border:1.5px solid">다시 불러오기</button>')})}
